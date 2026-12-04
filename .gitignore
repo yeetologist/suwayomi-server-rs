@@ -21,3 +21,6 @@ scripts/zulu*
 scripts/electron-*
 scripts/rcedit-*
 scripts/resources/*.so
+
+# Rust port recording data dir
+/data-record/
