@@ -159,7 +159,7 @@ private fun respond(
                 buildJsonObject { put("hostUnreachable", e.isHostUnreachable()) },
             )
             return
-        } catch (e: Exception) {
+        } catch (e: Throwable) {
             val message = "${e.javaClass.name}: ${e.message}"
             writer.notifyLog("error", message)
             writer.error(id, -32000, message, buildJsonObject { put("class", e.javaClass.name); put("message", e.message ?: "") })
