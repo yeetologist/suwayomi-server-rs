@@ -29,3 +29,12 @@
 *.avif binary
 *.heif binary
 *.jxl binary
+
+# Recorded responses and fixtures are bytes, never text
+rust/app-cases/http/*.body binary
+*.cbz binary
+*.zip binary
+*.png binary
+*.jpg binary
+*.webp binary
+*.gif binary
