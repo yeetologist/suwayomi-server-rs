@@ -85,6 +85,7 @@ private fun initContext(dataRoot: String) {
     androidCompat.startApp(app)
     Extension.cleanupExtensionFiles()
     Injekt.get<NetworkHelper>()
+    installHttpTape()
 }
 
 private fun runLoop(
