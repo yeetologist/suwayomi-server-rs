@@ -637,6 +637,18 @@ impl SourceMutationRoot {
                 }
             }
 
+            if source_id != 0
+                && let Some(image_dirs) =
+                    ctx.data_opt::<Arc<crate::graphql::api_category::ImageCacheDirs>>()
+            {
+                spawn_thumbnail_prefetch(
+                    Arc::clone(&source),
+                    image_dirs.temp_thumbnail_cache_root.clone(),
+                    &manga_ids,
+                    &mangas_page.mangas,
+                );
+            }
+
             Ok(Some(FetchSourceMangaPayload {
                 client_mutation_id: input.client_mutation_id,
                 mangas,
@@ -694,4 +706,41 @@ impl SourceMutationRoot {
             .await,
         )
     }
+}
+
+fn spawn_thumbnail_prefetch(
+    source: Arc<dyn crate::source::Source>,
+    cache_dir: String,
+    manga_ids: &[i32],
+    mangas: &[crate::source::SManga],
+) {
+    let prefetch_items: Vec<(i32, String)> = manga_ids
+        .iter()
+        .zip(mangas.iter())
+        .filter_map(|(&id, s_manga)| {
+            let url = s_manga.thumbnail_url.as_deref().filter(|u| !u.is_empty())?;
+            Some((id, url.to_string()))
+        })
+        .take(12)
+        .collect();
+    if prefetch_items.is_empty() {
+        return;
+    }
+    tokio::spawn(async move {
+        let mut tasks = tokio::task::JoinSet::new();
+        for (id, url) in prefetch_items {
+            let source = Arc::clone(&source);
+            let cache_dir = cache_dir.clone();
+            tasks.spawn(async move {
+                let name = id.to_string();
+                let _ = crate::pages::cache::cached_image(&cache_dir, &name, 0, || async {
+                    Ok(crate::pages::cache::fetched_image(
+                        source.fetch_thumbnail(&url).await?,
+                    ))
+                })
+                .await;
+            });
+        }
+        while tasks.join_next().await.is_some() {}
+    });
 }

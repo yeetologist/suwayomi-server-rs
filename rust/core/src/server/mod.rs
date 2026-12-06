@@ -18,6 +18,8 @@ use std::sync::Arc;
 use axum::Router;
 use axum::middleware::{from_fn_with_state, map_response};
 use axum::routing::get;
+use tower_http::CompressionLevel;
+use tower_http::compression::CompressionLayer;
 use turso::Database;
 
 use crate::config::ServerConfig;
@@ -67,4 +69,5 @@ pub fn wrap(router: Router, deps: ServerDeps) -> Router {
     Router::new()
         .fallback_service(layered)
         .layer(map_response(middleware::drop_allow))
+        .layer(CompressionLayer::new().quality(CompressionLevel::Fastest))
 }
